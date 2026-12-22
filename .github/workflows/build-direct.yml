@@ -4,8 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "DIRECT_v0.1_flutter_source.zip"
-      - "google-services.json"
+      - "DIRECT_v0.2_supabase_source.zip"
       - ".github/workflows/build-direct.yml"
   workflow_dispatch:
 
@@ -19,18 +18,16 @@ jobs:
       - name: Checkout DIRECT repository
         uses: actions/checkout@v4
 
-      - name: Check source archive and Firebase config
-        run: |
-          test -f DIRECT_v0.1_flutter_source.zip
-          test -f google-services.json
+      - name: Check source archive
+        run: test -f DIRECT_v0.2_supabase_source.zip
 
       - name: Extract source
-        run: unzip -q DIRECT_v0.1_flutter_source.zip
+        run: unzip -q DIRECT_v0.2_supabase_source.zip
 
-      - name: Upload extracted source for review
+      - name: Upload source snapshot
         uses: actions/upload-artifact@v4
         with:
-          name: DIRECT-source-review
+          name: DIRECT-supabase-source
           path: DIRECT_APP/
           retention-days: 14
 
@@ -46,42 +43,36 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Generate Android project files
+      - name: Generate Android project
         working-directory: DIRECT_APP
         run: flutter create --platforms=android --org com.direct --project-name direct .
-
-      - name: Configure Firebase for Android and Flutter
-        run: |
-          mkdir -p DIRECT_APP/android/app
-          cp google-services.json DIRECT_APP/android/app/google-services.json
-          echo "FIREBASE_API_KEY=$(jq -r '.client[0].api_key[0].current_key' google-services.json)" >> "$GITHUB_ENV"
-          echo "FIREBASE_APP_ID=$(jq -r '.client[0].client_info.mobilesdk_app_id' google-services.json)" >> "$GITHUB_ENV"
-          echo "FIREBASE_MESSAGING_SENDER_ID=$(jq -r '.project_info.project_number' google-services.json)" >> "$GITHUB_ENV"
-          echo "FIREBASE_PROJECT_ID=$(jq -r '.project_info.project_id' google-services.json)" >> "$GITHUB_ENV"
-          echo "FIREBASE_STORAGE_BUCKET=$(jq -r '.project_info.storage_bucket' google-services.json)" >> "$GITHUB_ENV"
 
       - name: Install dependencies
         working-directory: DIRECT_APP
         run: flutter pub get
 
+      - name: Analyze Flutter source
+        working-directory: DIRECT_APP
+        run: flutter analyze --no-pub
+
       - name: Run Flutter tests
         working-directory: DIRECT_APP
-        run: flutter test
+        run: flutter test --no-pub
 
-      - name: Build Firebase-connected preview APK
+      - name: Build connected Android APK
         working-directory: DIRECT_APP
+        env:
+          SUPABASE_URL: https://daswyyuoydkzfoeniqlr.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_RSLduHeBgXKApt64EV0r4g_oSkjD1ZV
         run: |
-          flutter build apk --debug \
-            --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \
-            --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID" \
-            --dart-define=FIREBASE_MESSAGING_SENDER_ID="$FIREBASE_MESSAGING_SENDER_ID" \
-            --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID" \
-            --dart-define=FIREBASE_STORAGE_BUCKET="$FIREBASE_STORAGE_BUCKET"
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
-      - name: Upload APK
+      - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: DIRECT-firebase-preview-debug-apk
-          path: DIRECT_APP/build/app/outputs/flutter-apk/app-debug.apk
+          name: DIRECT-supabase-android-apk
+          path: DIRECT_APP/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
