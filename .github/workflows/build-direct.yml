@@ -83,7 +83,7 @@ jobs:
         working-directory: DIRECT_APP
         env:
           SUPABASE_URL: https://daswyyuoydkzfoeniqlr.supabase.co
-          SUPABASE_PUBLISHABLE_KEY: sb_publishable_RSLduHeBgXKApt64EV0r4g_oSkjD1V
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_RSLduHeBgXKApt64EV0r4g_oSkjD1ZV
         run: |
           flutter build apk --release \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
