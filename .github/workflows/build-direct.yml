@@ -24,6 +24,26 @@ jobs:
       - name: Extract source
         run: unzip -q DIRECT_v0.2_supabase_source.zip
 
+      - name: Repair chat service syntax
+        working-directory: DIRECT_APP
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("lib/services/chat_service.dart")
+          source = p.read_text()
+          broken = """String _mime(String ext) => switch (ext) {'
+              'png' => 'image/png', 'webp' => 'image/webp', _ => 'image/jpeg'
+            };"""
+          fixed = """String _mime(String ext) => switch (ext) {
+              'png' => 'image/png',
+              'webp' => 'image/webp',
+              _ => 'image/jpeg',
+            };"""
+          if broken not in source:
+              raise SystemExit("Expected broken _mime switch not found; stop rather than silently patching the wrong source.")
+          p.write_text(source.replace(broken, fixed))
+          PY
+
       - name: Upload source snapshot
         uses: actions/upload-artifact@v4
         with:
@@ -63,7 +83,7 @@ jobs:
         working-directory: DIRECT_APP
         env:
           SUPABASE_URL: https://daswyyuoydkzfoeniqlr.supabase.co
-          SUPABASE_PUBLISHABLE_KEY: sb_publishable_RSLduHeBgXKApt64EV0r4g_oSkjD1ZV
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_RSLduHeBgXKApt64EV0r4g_oSkjD1V
         run: |
           flutter build apk --release \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
