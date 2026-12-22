@@ -44,7 +44,7 @@ class _LoginPageState extends State<LoginPage> {
         if(pass.text.length<8) throw Exception('Kata sandi minimal 8 karakter.');
         final base=name.text.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'),'');
         final suffix=DateTime.now().millisecondsSinceEpoch.toString().substring(7);
-        final uname=(base.isEmpty?'direct':base.substring(0,base.length.clamp(1,14)))+'_'+suffix;
+        final uname=(base.isEmpty?'direct':base.substring(0,base.length.clamp(1,14).toInt()))+'_'+suffix;
         await db.auth.signUp(email:email.text.trim(),password:pass.text,data:{'display_name':name.text.trim(),'username':uname});
         notice='Pendaftaran diproses. Periksa email untuk verifikasi jika diminta.';
       } else { await db.auth.signInWithPassword(email:email.text.trim(),password:pass.text); notice='Berhasil masuk.'; }
@@ -104,12 +104,7 @@ class _HomePageState extends State<HomePage>{
 }
 class ConversationList extends StatelessWidget {
   const ConversationList({super.key});
-  Stream<List<Map<String,dynamic>>> get stream=>db.from('conversation_members').stream(primaryKey:['conversation_id','user_id']).eq('user_id',db.auth.currentUser!.id).asyncMap((ms)async{
-    if(ms.isEmpty)return <Map<String,dynamic>>[];
-    final ids=ms.map((m)=>m['conversation_id'].toString()).toList();
-    final rows=await db.from('conversations').select().inFilter('id',ids).order('updated_at',ascending:false);
-    return List<Map<String,dynamic>>.from(rows);
-  });
+  Stream<List<Map<String,dynamic>>> get stream=>db.from('conversations').stream(primaryKey:['id']).order('updated_at',ascending:false);
   @override Widget build(BuildContext context)=>StreamBuilder<List<Map<String,dynamic>>>(stream:stream,builder:(context,s){
     if(s.hasError)return Center(child:Text('Gagal memuat chat: '+s.error.toString()));
     if(!s.hasData)return const Center(child:CircularProgressIndicator());
