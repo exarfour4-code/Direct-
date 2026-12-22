@@ -1,0 +1,61 @@
+name: Build DIRECT Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "DIRECT_v0.1_flutter_source.zip"
+      - ".github/workflows/build-direct.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout DIRECT repository
+        uses: actions/checkout@v4
+
+      - name: Check source archive
+        run: test -f DIRECT_v0.1_flutter_source.zip
+
+      - name: Extract source
+        run: unzip -q DIRECT_v0.1_flutter_source.zip
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android project files
+        working-directory: DIRECT_APP
+        run: flutter create --platforms=android --org com.direct --project-name direct .
+
+      - name: Install dependencies
+        working-directory: DIRECT_APP
+        run: flutter pub get
+
+      - name: Run Flutter tests
+        working-directory: DIRECT_APP
+        run: flutter test
+
+      - name: Build preview APK
+        working-directory: DIRECT_APP
+        run: flutter build apk --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DIRECT-preview-debug-apk
+          path: DIRECT_APP/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
