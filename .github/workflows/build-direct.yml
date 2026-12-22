@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "DIRECT_v0.2_supabase_source.zip"
+      - "DIRECT_APP/**"
       - ".github/workflows/build-direct.yml"
   workflow_dispatch:
 
@@ -18,39 +18,6 @@ jobs:
       - name: Checkout DIRECT repository
         uses: actions/checkout@v4
 
-      - name: Check source archive
-        run: test -f DIRECT_v0.2_supabase_source.zip
-
-      - name: Extract source
-        run: unzip -q DIRECT_v0.2_supabase_source.zip
-
-      - name: Repair chat service syntax
-        working-directory: DIRECT_APP
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("lib/services/chat_service.dart")
-          source = p.read_text()
-          broken = """String _mime(String ext) => switch (ext) {'
-              'png' => 'image/png', 'webp' => 'image/webp', _ => 'image/jpeg'
-            };"""
-          fixed = """String _mime(String ext) => switch (ext) {
-              'png' => 'image/png',
-              'webp' => 'image/webp',
-              _ => 'image/jpeg',
-            };"""
-          if broken not in source:
-              raise SystemExit("Expected broken _mime switch not found; stop rather than silently patching the wrong source.")
-          p.write_text(source.replace(broken, fixed))
-          PY
-
-      - name: Upload source snapshot
-        uses: actions/upload-artifact@v4
-        with:
-          name: DIRECT-supabase-source
-          path: DIRECT_APP/
-          retention-days: 14
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -63,9 +30,11 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Generate Android project
-        working-directory: DIRECT_APP
-        run: flutter create --platforms=android --org com.direct --project-name direct .
+      - name: Generate Android platform files
+        run: |
+          flutter create --platforms=android --org com.direct --project-name direct /tmp/direct_shell
+          cp -a /tmp/direct_shell/android DIRECT_APP/
+          sed -i 's/android:label="direct"/android:label="DIRECT"/' DIRECT_APP/android/app/src/main/AndroidManifest.xml
 
       - name: Install dependencies
         working-directory: DIRECT_APP
@@ -79,7 +48,7 @@ jobs:
         working-directory: DIRECT_APP
         run: flutter test --no-pub
 
-      - name: Build connected Android APK
+      - name: Build release APK connected to Supabase
         working-directory: DIRECT_APP
         env:
           SUPABASE_URL: https://daswyyuoydkzfoeniqlr.supabase.co
@@ -92,7 +61,7 @@ jobs:
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: DIRECT-supabase-android-apk
+          name: DIRECT-supabase-android-release
           path: DIRECT_APP/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
