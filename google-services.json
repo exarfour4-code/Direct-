@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "698582997957",
+    "project_id": "direct-77baf",
+    "storage_bucket": "direct-77baf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:698582997957:android:31b1aa979b2d3a50eb49ac",
+        "android_client_info": {
+          "package_name": "com.direct.direct"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBWuM2jKaMBPyULpmH6tSOb2j6JHeqRFdY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      },
+      "configuration_version": "1"
+    }
+  ]
+}
